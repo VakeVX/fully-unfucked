@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+# build output
+*.obj
+*.exp
+*.lib
+*.asi
+*.dll
+*.exe
+# never commit saves, keys, game files or logs
+SARC*/
+saves/
+keys/
+*save_tool*.py
+*.7z
+*.zip
+*.rpf
+*.log
+flowcmd.txt
+flowout.txt
