@@ -1,0 +1,2 @@
+# cmd wants CRLF, in a ZIP of the source too
+*.bat text eol=crlf

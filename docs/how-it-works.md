@@ -18,7 +18,7 @@ content switched on, so the mission gets two sets of trucks and checkpoints. Tha
 interpenetrated trucks and the checkpoint crash.
 
 In the save, the active nodes are in block `d9851844` (ScriptFlow, version 4099, program `5b5eeffe`), field
-`aabfe8db`. That list is what `unfuck.py check` reads.
+`aabfe8db`. The mod reads the same list from the running game.
 
 ## What didn't work (so you don't have to try it)
 
@@ -50,7 +50,51 @@ The save the game wrote straight afterwards shows:
 - Team Building (`23DCA5C3`) is on offer. Headliners waits for Team Building. VCIA Takedown waits for Team
   Building and Headliners.
 - Still the same: the mission-list bit for `a28a5f4d` (256 instead of 384) and the `af46f8c6` entry. `flow pass`
-  sends that bit only for content whose name it knows. `unfuck.py tidy` sets these offline.
+  sends that bit only for content whose name it knows. The `unfuck.py tidy` of [1.0.0](../../../tree/v1.0.0#3-tidy-the-mission-list-optional)
+  sets these offline.
 
 The key difference from the offline edits is that a live pass goes through the game's own handler, so the
 content registry is updated in memory, and the game writes it into the next save itself.
+
+## What the mod adds
+
+`src/unfuck.h` runs that same `flow pass D9573744`, with these rules around it:
+
+- **When:** only if `D9573744` and `BF3459D5` are both active and `8DBD397B` isn't. The hook itself refuses during a
+  mission. ViceHook can do a pass only in frames that run the story's program, so the mod tries again for up to 10
+  seconds when the answer is "try again", and stops if the screen fades out for another save.
+- **How often it looks:** one look at the story searches the script heaps, up to 0.3 s in a long session. So the mod
+  looks after the screen fades in, until it gets the same answer twice, and then once every five minutes.
+- **How:** through ViceHook's `flow pass`. VISE's own `ViceHook.dll` has no such command, so there the mod calls VISE's
+  native `_FLOW_PASS_NODE` (`5649534553544F09`) and waits for its status. It makes the same checks and calls the same
+  result handler.
+- **Success is what the story does, not what the command prints.** ViceHook marks a good pass as an error, because of
+  the list bit it can't send. So the mod waits until both nodes are gone, for up to 10 seconds. If the flow stops
+  being readable or the number of nodes jumps, another save was loaded, and it doesn't claim a fix.
+- **Saves:** the game's autosave is held while the mod works. If a pass can't be confirmed, it stays held for 10
+  minutes, so there's time to load the old save again. A save from the pause menu can't be held.
+- **The list bit:** after a confirmed fix it calls native `F7049FB4CE6EA969(a28a5f4d, 7)`, the call ViceHook makes
+  for missions whose name hash it knows. Bit 7 is 128, and 256 + 128 = 384, the value of a finished entry. The entry
+  of the cancelled variant (`af46f8c6`) isn't touched, so it stays at 256. Seen in a save made right after the fix.
+- **What the save shows afterwards** (2.0.0, through VISE): `a28a5f4d` has the game's own completion record and 384 in the
+  mission list. `D9573744` and `BF3459D5` are gone. `7D3C5DB2`, `A2F7B784` and `A6268C01` are finished, and `CAAA3E9F` is
+  newly active. `14C75192`, new after the first fix ever made, isn't active here, so it's not a sign to rely on. Neither
+  is Team Building (`23DCA5C3`): it was already on offer in the broken save.
+- **Loading:** layers load the mods folder in different orders, and some load a file twice. The mod waits for
+  `ViceHook.dll`, looks its functions up by name, and only one copy goes on.
+
+## By hand
+
+If the mod doesn't work for you and you have ViceHook (not VISE), this is what it does, in ViceHook's console. Load the
+broken save, stay in free roam, away from the trucks:
+
+```
+flow guid D9573744
+flow pass D9573744
+flow guid D9573744
+flow guid BF3459D5
+```
+
+The first line must end with `result 0  listening 1 ...`. If it says `not active`, stop. If the pass says "try again", do.
+Its "not sent: Discovery bit" line is expected. After a few seconds the last two must both say `is not active`. Then save
+to a **new slot**.

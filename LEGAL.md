@@ -5,11 +5,11 @@ the game's developer or publisher. All trademarks belong to their respective own
 
 ## What this repository contains
 
-- Original source code (`unfuck.py`, `flowfile/flow_file.cpp`, tests and CI), written for this project and
-  licensed GPL-3.0-or-later.
+- Original source code (`src/`, tests and CI), written for this project and licensed GPL-3.0-or-later.
 - Original documentation.
-- Short numeric identifiers (story-flow node IDs and 32-bit hashes) that were observed in the author's own save
-  files. They are needed to recognise and fix the bug.
+- Short numeric identifiers: story-flow node IDs and 32-bit hashes that were observed in the author's own save files,
+  and the hashes of the few native functions the mod calls, as ViceHook and VISE publish them. They are needed to
+  recognise and fix the bug.
 
 ## What it does not contain, and never will
 
@@ -23,8 +23,8 @@ The tools work only on save files the user already owns, with software the user 
 
 ## Contributing
 
-Pull requests and issues **must not** include any of the material listed above. Paste the text output of
-`unfuck.py check` or ViceHook's `flow` commands instead. Content that breaks these rules will be deleted.
+Pull requests and issues **must not** include any of the material listed above. Paste the text of
+the mod's `FullyUnfucked-report.txt` instead. Content that breaks these rules will be deleted.
 
 ## Takedown requests
 

@@ -7,16 +7,15 @@ about: The fix worked, didn't work, or your save looks different
 
 **Result:** worked / didn't work / not sure
 
-**Output of `unfuck.py check`** (text):
+**Text of `FullyUnfucked-report.txt`:**
 
 ```
 ```
 
-**Output of the `flow` commands** (text, from the ViceHook console or `flowout.txt`):
+**Windows or Linux (Wine/Proton version), and your compatibility layer with its version:**
 
-```
-```
-
-**ViceHook version:**
+**Your menu, if you use one:**
 
 **What happened in game:**
+
+**After the fix, is Fully Catered still in the mission list?** no / once / twice

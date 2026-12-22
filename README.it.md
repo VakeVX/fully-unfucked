@@ -1,127 +1,71 @@
 # Fully Unfucked
 
-**Fix per la missione duplicata Fully Catered (Servizio catering)**: salva le partite bloccate al Capitolo 4.
+**Fix per la missione duplicata Fully Catered (Servizio catering)**: salva le partite bloccate al Capitolo 4, con un
+tasto.
 
 [English](README.md)
-
-Ripara la missione della storia **Fully Catered** (Capitolo 4) quando viene **duplicata** e non si può più
-completare, senza dover tornare a un salvataggio precedente.
 
 **Sei nel posto giusto se:** Servizio catering compare due volte nell'elenco missioni · i camion del catering non
 hanno il blip · spawnano due camion compenetrati · il gioco crasha al checkpoint della missione · la missione
 resta su "riprova più tardi" · hai fatto Close Surveillance e Delivery Method prima di Fully Catered e ora la
 storia non va avanti.
 
-> Fix non ufficiale fatto da fan, solo per i salvataggi della storia della **build 1.0.2.1**. Non contiene file,
-> codice, asset o chiavi del gioco. Finora è confermato su una sola partita: dopo il fix sono arrivate regolarmente
-> Team Building, Headliners e VCIA Takedown, e la storia è andata avanti normalmente. Se funziona o non funziona
-> anche per te, apri una issue. Prima di contribuire leggi [LEGAL.md](LEGAL.md).
+Non devi tornare a un salvataggio precedente.
 
-## Sintomi
+## Come si usa
 
-- Fully Catered compare **due volte** nell'elenco missioni.
-- I camion del catering **non hanno il blip** sulla mappa.
-- Toccando un camion non segnato ne compaiono **due compenetrati**.
-- Il gioco **crasha** al checkpoint della missione, oppure la missione passa in "riprova più tardi".
-- La missione è obbligatoria, quindi la storia non può andare avanti.
+Ti servono un salvataggio della storia della **build 1.0.2.1** e
+[ViceHook](https://github.com/0x000NULL/vicehook/releases/latest) 0.10.0 o successivo, oppure VISE 0.7.0 o successivo,
+che ha il suo. Se usi un mod menu, quasi certamente ne hai già uno. La mod è un solo file e non le serve altro.
 
-## Causa
+1. Scarica `FullyUnfucked.asi` dall'[ultima release](../../releases/latest) e mettilo **nella cartella dove hai le altre
+   mod `.asi`**, di solito `mods`.
+2. Avvia il gioco e carica il salvataggio rotto. **Resta in free roam, lontano dai camion.** Dopo circa 20 secondi un
+   suggerimento (in inglese) dice che la missione è duplicata. Non serve aspettarlo.
+3. Premi **Pag su** e aspetta, al massimo un minuto. Quando compare **FIXED**, salva su uno **slot nuovo** dal menu di pausa.
 
-Fully Catered ha più varianti, una per ogni missione da cui ci si può arrivare. Se giochi **sia Close Surveillance
-sia Delivery Method** prima di Fully Catered, il flusso della storia attiva **due varianti contemporaneamente**
-(`D9573744` e `BF3459D5`). Tutte e due registrano camion e checkpoint, ed entrano in conflitto.
+**Pag giù** chiude qualsiasi messaggio. Spariscono comunque da soli.
 
-Modificare il salvataggio offline non basta: quando il salvataggio viene caricato, il gioco riattiva la seconda
-variante. Funziona invece chiudere una variante **dal vivo, in gioco**, come fa la fine di una missione. A quel
-punto è la storia stessa a chiudere l'altra variante. I dettagli e i tentativi falliti sono in
-[docs/how-it-works.md](docs/how-it-works.md).
+Poi vai avanti: **Team Building**, **Headliners**, **VCIA Takedown**. Ora puoi cancellare `FullyUnfucked.asi` oppure
+lasciarlo: su un salvataggio sano non fa niente.
 
-## 1. Controlla il salvataggio (facoltativo, sola lettura)
+**Funziona allo stesso modo su Windows e Linux, con qualsiasi layer di compatibilità che riesca a eseguire ViceHook o VISE.**
+Alcuni non possono: [docs/compatibility.md](docs/compatibility.md) (in inglese) spiega come capirlo e cosa fare.
 
-`unfuck.py check` ti dice se un salvataggio ha il bug. Non scrive mai niente.
+## Se qualcosa va storto
 
-Ti servono:
-- Python 3.9 o successivo.
-- [Save Garage](https://github.com/NotHGM/save-garage), il cui motore legge i salvataggi, con le dipendenze
-  del suo `requirements.txt` installate. Testato con il commit `d0767100`.
-- Il file delle chiavi che usa Save Garage: il suo README spiega dove trovarlo. Questo repository non contiene
-  chiavi né link a chiavi.
+| Il messaggio | Cosa fare |
+|---|---|
+| Nessun messaggio | Cerca `FullyUnfucked-report.txt` accanto alla mod. Se non c'è, la mod non è partita: [vedi qui](docs/compatibility.md#it-doesnt-start). Se c'è, spiega il motivo. |
+| This save doesn't have the bug | Qui non c'è niente da riparare. Controlla di aver caricato il salvataggio giusto. |
+| A mission is running | Finisci o abbandona la missione, torna in free roam e premi di nuovo Pag su. |
+| The fix was refused, nothing changed | Aspetta qualche secondo e premi di nuovo Pag su. |
+| Couldn't confirm it. Do NOT save | Ricarica il salvataggio. Se non hai salvato, su disco non è cambiato niente. |
+| Duplicated in a way never tested | La mod non lo tocca. Apri una issue. |
 
-```
-python unfuck.py --save-garage C:\tools\save-garage --keys C:\percorso\file-chiavi check "<cartella dei salvataggi>"
-```
+Nella issue incolla il testo di `FullyUnfucked-report.txt`. Non allegare mai un salvataggio.
 
-In alternativa puoi impostare le variabili d'ambiente `SAVE_GARAGE` e `SAVE_KEYS`. Il percorso può essere la
-cartella dei salvataggi, una singola cartella `SARCnnnn~...` oppure la sua cartella `vN`.
+## È sicura?
 
-Codici di uscita: 2 se almeno un salvataggio ha il duplicato, 0 se nessuno lo ha, 1 in caso di errore.
+- **Prima chiede.** Finché non premi il tasto, si limita a leggere lo stato della storia.
+- **Tocca una sola missione**, e solo se vede esattamente il duplicato noto.
+- **Controlla il risultato.** Dice FIXED solo dopo aver visto sparire tutte e due le copie. Nel frattempo
+  l'autosalvataggio del gioco aspetta.
+- **Il vecchio salvataggio resta com'era**, se salvi su uno slot nuovo. Una copia della cartella dei salvataggi resta
+  comunque una buona idea.
+- **Si può leggere tutta.** La logica è un solo file breve, [src/unfuck.h](src/unfuck.h). Non c'è codice di rete e
+  l'unico file che scrive è il report. Le release le compila la CI da questo sorgente, con il loro SHA-256, oppure la
+  compili tu con `build.bat`. Non è firmata, quindi un antivirus potrebbe chiedere conferma.
 
-## 2. Il fix (in gioco)
-
-Ti serve [ViceHook](https://github.com/0x000NULL/vicehook) **0.9.1** o successivo (testato con 0.9.1, commit
-`baeb45c`). Il lavoro lo fanno i suoi comandi console `flow`.
-
-1. **Fai un backup** di tutta la cartella dei salvataggi.
-2. Carica il salvataggio rotto e resta in **free roam**. **Non avviare Fully Catered** e non avvicinarti ai camion.
-3. Apri la console di ViceHook e scrivi:
-   ```
-   flow guid D9573744
-   ```
-   La riga deve finire con `result 0  listening 1 ...`. Se invece dice `not active`, fermati: il salvataggio è in
-   uno stato diverso. Controllalo con `unfuck.py check` oppure apri una issue.
-4. Esegui il fix:
-   ```
-   flow pass D9573744
-   ```
-5. Aspetta un paio di secondi, poi controlla:
-   ```
-   flow guid D9573744
-   flow guid BF3459D5
-   ```
-   Tutte e due devono rispondere `is not active`.
-6. **Salva su uno slot nuovo**, senza sovrascrivere il vecchio salvataggio.
-7. Facoltativo: lancia `unfuck.py check` sul nuovo salvataggio. Deve dire `Fully Catered is done` e
-   `Team Building is on offer`.
-
-Da qui si va avanti normalmente: **Team Building**, poi **Headliners**, poi **VCIA Takedown**.
-
-**Sul segno "(error)".** Dopo `flow pass`, ViceHook scrive
-`not sent: Discovery bit and stats-bus messages (the content name hash is unknown)`. È previsto. Il pass è riuscito
-se riporta che l'handler è tornato e ha messo in coda la porta `0x362E5B2F`. Manca soltanto il bit dell'elenco
-missioni, che si sistema con il passo 3, facoltativo.
-
-### Se la console di ViceHook non si apre: FlowFile
-
-`FlowFile.asi`, nella cartella [flowfile/](flowfile/), è un piccolissimo plugin per ViceHook che esegue i comandi
-`flow` leggendoli da un file di testo, al posto della console in overlay.
-
-1. Compilalo con `flowfile\build.bat` da "x64 Native Tools Command Prompt for VS". In alternativa scarica
-   `FlowFile.asi` da una release: la compila la CI da questo sorgente, insieme al suo SHA-256.
-2. Mettilo accanto a `ViceHook.dll`, nella cartella mods che viene caricata, e avvia il gioco. In quella cartella
-   compare `flowout.txt`, che deve finire con `FlowFile ready`.
-3. Scrivi i comandi del passo 2 in `flowcmd.txt`, nella stessa cartella, uno per riga. FlowFile li esegue entro un
-   secondo, aggiunge le risposte in fondo a `flowout.txt` e svuota `flowcmd.txt`.
-4. Quando hai finito, togli `FlowFile.asi`.
-
-FlowFile legge solo `flowcmd.txt` e scrive solo `flowout.txt`, nella sua cartella. Chiama soltanto le funzioni
-esportate da ViceHook `scriptRegister`, `scriptWait` e `flowRun`. Non contiene codice di rete.
-
-## 3. Ripulire l'elenco missioni (facoltativo)
-
-```
-python unfuck.py --save-garage ... --keys ... tidy "<cartella salvataggi>\SARC0012~..." --out C:\unfuck-out
-```
-
-Funziona solo su un salvataggio in cui Fully Catered risulta già completata. Modifica **solo** il blocco
-dell'elenco missioni: segna come completata la variante chiusa e toglie quella annullata. Scrive una copia, da cui
-prendi i file `0` e `1` per sostituirli a quelli del salvataggio, tenendo un backup.
+Il fix in sé è confermato su una sola partita: sono arrivate Team Building, Headliners e VCIA Takedown, e la storia è
+andata avanti normalmente. Se funziona o non funziona anche per te, apri una issue.
 
 ## Cosa non fa
 
-- Non ti dà quello che lo script della missione avrebbe dato giocandola. La storia però prosegue normalmente.
-- Non tocca nessun'altra missione e non riporta indietro nulla.
+- La missione viene chiusa senza giocarla, quindi non ricevi quello che il suo script ti avrebbe dato.
+- Nell'elenco missioni può restare una riga di Fully Catered. È innocua: la toglie lo strumento offline della
+  [1.0.0](../../tree/v1.0.0#3-tidy-the-mission-list-optional) (in inglese).
 - Non copre altre missioni duplicate.
 
-## Licenza
-
-GPL-3.0-or-later. Vedi [LICENSE](LICENSE) e [LEGAL.md](LEGAL.md).
+Approfondimenti (in inglese): [compatibilità](docs/compatibility.md) · [come funziona](docs/how-it-works.md) ·
+[note legali](LEGAL.md). Licenza: GPL-3.0-or-later, vedi [LICENSE](LICENSE).
