@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.1.0
+
+Same fix, same single file, same key. This version makes it simpler to use and harder to get wrong.
+
+To update, close the game and replace `FullyUnfucked.asi` with the new one. If this is your first time,
+[here are the steps](https://github.com/VakeVX/fully-unfucked#fix-your-save).
+
+- **Page Up only works when the mod asks**, so the fix can't start by accident. Page Down checks the save again if you
+  missed the message, and never changes anything.
+- **The offer comes once**, for 20 seconds, and no longer every five minutes. Page Down brings it back.
+- **If the mod can't confirm a fix, it asks you to close the game.** Until you do, it keeps the game from autosaving, if
+  it can. Before, the game could still autosave after 10 minutes.
+- **No more wrong FIXED** when you load another save while the mod checks its work. FIXED also needs all three variants
+  of the mission to be gone now.
+- If the fix doesn't start, the message gives the reason when the mod knows it.
+- With ViceHook before 0.14.0 or VISE before 0.9.0, messages now stay for as long as they should. If your version is too
+  old for the mod, it says so in the game.
+- `FullyUnfucked-report.txt` keeps the earlier sessions, with dates. It stays under about 256 KB.
+- For developers: the same source and compiler now give the same file, `sha256sum -c` can read the checksum, and the
+  finished file has its own tests, which run on Windows for every change.
+
 ## 2.0.0
 
 - **New: `FullyUnfucked.asi`, one file that does it all in game.** Put it with your other mods, load the save, press Page

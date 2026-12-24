@@ -1,21 +1,23 @@
 ---
 name: Report
-about: The fix worked, didn't work, or your save looks different
+about: The fix worked, it didn't, or your save looks different
 ---
 
-**Do not attach save files, game files, keys, screenshots of the game or binaries.** See LEGAL.md.
+<!-- Don't attach saves, game files, encryption keys, screenshots of the game or binaries. Text is enough. See LEGAL.md. -->
 
-**Result:** worked / didn't work / not sure
+**Did it work?** yes / no / not sure
 
-**Text of `FullyUnfucked-report.txt`:**
+**What happened, and what did the last message say?**
+
+**The end of `FullyUnfucked-report.txt`** (the file next to the mod: everything after the last empty line)
 
 ```
 ```
 
-**Windows or Linux (Wine/Proton version), and your compatibility layer with its version:**
+**Your launcher (the program that runs the game) and its version, and your mod menu if you use one:**
 
-**Your menu, if you use one:**
+**Windows, or Linux with which Wine or Proton:**
 
-**What happened in game:**
+**If you use VISE, its version:**
 
-**After the fix, is Fully Catered still in the mission list?** no / once / twice
+**After the fix, how often is Fully Catered in the mission list?** not at all / once / twice

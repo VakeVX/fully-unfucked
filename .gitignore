@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 # build output
+tests/out/
 *.obj
 *.exp
 *.lib

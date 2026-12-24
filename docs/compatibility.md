@@ -1,78 +1,121 @@
-# Where it works
+# Setup and compatibility
 
-**The rule: where ViceHook 0.10.0 or newer, or VISE 0.7.0 or newer, runs, this mod should run too**, on Windows or Linux. It has no code of its own
-for any compatibility layer or operating system. It only talks to `ViceHook.dll`. It needs no menu and no other file.
-The other requirement is build 1.0.2.1: ViceHook's story commands know no other.
+Where the file goes, what to do when nothing happens, and what has been tested. To fix your save, start with the
+[README](../README.md).
 
-It can't work where ViceHook can't load. No mod could change that. There's still a way out, see
-[below](#your-layer-cant-load-vicehook).
+**The mod should run wherever ViceHook 0.10.0 or newer, or VISE 0.7.0 or newer, runs.** It only talks to `ViceHook.dll`
+and has no code of its own for any launcher or operating system. It needs no menu and no other file. The game has to be
+build 1.0.2.1, because the mod knows the story of that build only.
 
-## What has been tested
-
-| | |
-|---|---|
-| The fix itself (`flow pass`) | Confirmed in game once, on Windows, with ViceHook 0.9.1 |
-| The 2.0.0 mod in game, with VISE | Confirmed on Windows, on one save: both copies went away, and the save made afterwards has the mission as completed. Loaded again, it doesn't have the duplicate |
-| The 2.0.0 mod in game, with ViceHook | Confirmed on Windows, with ViceHook 0.30.0, on the same broken save: both copies went away. The save made afterwards, loaded again, doesn't have the duplicate |
-| The 2.0.0 mod outside the game | The logic on a stand-in game, and the compiled file under Wine with a stand-in `ViceHook.dll` |
-| Linux, in game | No run reported yet |
-
-A report from your setup helps, also when it just works: [open an issue](../../../issues/new/choose).
-
-## ViceHook or VISE?
-
-There are two different files named `ViceHook.dll`. One is ViceHook. The other comes with
-[VISE](https://github.com/letilav0/VISE), to run ViceHook's mods, and it doesn't have the `flow pass` command. The mod
-notices which one is there and asks VISE for the same pass in VISE's own way. You don't have to do anything. The first
-line of the report says `pass through VISE` when it does.
-
-If VISE refuses, the reason is in `vise.log`. Keep only one of the two in your setup: two hooks can crash the game.
-
-## Which kind of layer do you have?
-
-ViceHook keeps the list, by name and with each mods folder:
-[Other layers](https://github.com/0x000NULL/vicehook/blob/main/docs/INSTALL.md#other-layers). What it says there
-decides:
-
-| Your layer | This mod |
-|---|---|
-| Loads ViceHook from a mods folder | Works as in the README |
-| Loads mods only after you turn on a setting | Turn it on first |
-| Has no mods loader, but ViceHook's optional loader starts there | Add that loader first, as ViceHook's page says |
-| Has no way to load ViceHook, or takes only its own kind of mod | Can't run. Fix the save [in another layer](#your-layer-cant-load-vicehook) |
+On this page, your *launcher* is the program that runs the game on your PC. Some pages call it a layer or a runner.
 
 ## Where the file goes
 
-In the folder your layer loads `.asi` mods from, next to the ones you already have. `ViceHook.dll` may be in another
-folder. If you have no other mods, put it next to `ViceHook.dll`.
+**In your launcher's `mods` folder**, with your other `.asi` mods. It's the same folder with ViceHook and with VISE.
 
-**On Linux it's the same folder**, inside the Wine or Proton prefix. ViceHook's `install.sh` prints the folders it used.
-Or search for it:
+- With ViceHook, `ViceHook.dll` is usually in that folder too.
+- With VISE, `ViceHook.dll` is in another folder, next to `vise_core.dll`. That's fine. The launcher loads the mod from
+  `mods`, and the mod finds VISE's `ViceHook.dll` by itself.
+- If your launcher doesn't load mods but you have VISE, use VISE's `plugins` folder, next to `vise_core.dll`. VISE loads
+  the mod from there. Nobody has reported trying that with this mod yet.
 
-```sh
-find ~ -name ViceHook.dll -not -path '*ViceHook-backup*' 2>/dev/null
-```
-
-Ignore the `bin` of a ViceHook release you unzipped. On Wine, ViceHook's changelog lists a startup crash in 0.25.0 to
-0.27.0, so use 0.27.1 or newer there. A Linux-native layer that loads only `.so` mods can't run ViceHook.
+ViceHook's wiki lists
+[the mods folder of every launcher it knows](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/launchers.md). On
+Linux it's the same folder, inside the Wine or Proton prefix. [Here's how to find it](#linux-and-mac).
 
 ## It doesn't start
 
-`FullyUnfucked-report.txt` appears next to the mod once you're in the game.
+Load a save and wait until the game has been running for 3 minutes. Then look for `FullyUnfucked-report.txt` next to the
+mod and read its last lines.
 
-| | |
+| What you find | What to do |
 |---|---|
-| There's no report | The layer didn't load the file. Is it in the folder your other `.asi` mods load from? Are mods turned on? A layer may also start in a safe mode without mods after a crash |
-| "ViceHook.dll isn't loaded" (after 3 minutes) | Install ViceHook, or check that your layer can run it |
-| "this ViceHook.dll is too old" | Update ViceHook to 0.10.0 or newer, or VISE to 0.7.0 or newer |
-| The first line has a ViceHook version, but nothing happens in game | Press Page Up. The answer is in the report too |
+| No report | Nothing loaded the mod. Check that it's in the [right folder](#where-the-file-goes) and that mods are turned on in your launcher. Some launchers start without mods after a crash. If yours did, close the game the normal way and start it again. |
+| `ViceHook.dll isn't loaded, and this mod needs it` | The mod was loaded, but ViceHook didn't come within 3 minutes. Install ViceHook or VISE. If you have one of them, its own log says why it didn't start. |
+| `this ViceHook.dll is too old` | Update ViceHook to 0.10.0 or newer, or VISE to 0.7.0 or newer. The game shows this message too. |
+| `Fully Unfucked`, then its version and ViceHook's | The mod is running. Press Page Down. The answer is on the screen and in the report. |
 
-## Your layer can't load ViceHook
+If the mod answers in the game but there's no report, it can't write to that folder.
 
-The fix ends up in the save, so it only has to run once, anywhere. **Nobody has reported trying this between two layers
-yet**, so keep the backup.
+These help too:
 
-1. Back up the whole game data folder of your layer, both `saves` and `storage`.
-2. Set up a layer that ViceHook supports, with the same game build, and copy **both** folders into its data folder.
+- **`ViceHook.log`**, next to `ViceHook.dll`, if you use ViceHook. It says that `FullyUnfucked.asi` is `loaded` or
+  `already loaded`. Both are fine, because some launchers load the mod before ViceHook does.
+  [ViceHook's troubleshooting page](https://github.com/0x000NULL/vicehook/blob/main/docs/TROUBLESHOOTING.md) explains
+  the other lines.
+- **`install.bat -Doctor`**, run from the folder you unzipped ViceHook in. It checks every mods folder and changes
+  nothing.
+- **`vise.log`**, next to `vise_core.dll`, if you use VISE. It doesn't mention the mod when your launcher loaded it from
+  `mods`. From `plugins`, it calls the mod a "plain ASI" that VISE doesn't call. Both are normal.
+
+## ViceHook or VISE
+
+There are two different files named `ViceHook.dll`. One is [ViceHook](https://github.com/0x000NULL/vicehook). The other
+comes with [VISE](https://github.com/letilav0/VISE), so that ViceHook's mods can run there. The mod works with both and
+notices which one it has.
+
+- **Install only one of them.** Two in one game can crash it.
+- **With VISE**, the first line of the report says `pass through VISE`. If VISE refuses the fix, the reason is in
+  `vise.log`, in a line with `Story Flow pass`.
+- **VISE Menu scrolls with Page Up and Page Down.** Close it before you answer the mod.
+- **ViceHook before 0.14.0 and VISE before 0.9.0** can't show the game's hint box. There, the mod repeats a short
+  notification for as long as the message is valid. Nobody has tried that in the game yet.
+
+## Which launchers can run it
+
+ViceHook has [a page for each launcher](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/launchers.md), and
+VISE has [a list of its own](https://github.com/letilav0/VISE#install-30-seconds). What they say about yours decides:
+
+| Your launcher | This mod |
+|---|---|
+| Loads mods | Works as in the README |
+| Loads mods after you turn on a setting | Turn that on first |
+| Needs ViceHook's loader, or a script hook you add by hand | Set that up first, as ViceHook's page says |
+| Can't load ViceHook or VISE, or takes only its own kind of mod | Can't run. [Fix the save in another launcher](#your-launcher-cant-load-vicehook) |
+
+## Linux and Mac
+
+The file and the folder are the same as on Windows, inside the Wine or Proton prefix. ViceHook's `install.sh` prints the
+folders it used. You can also search for them:
+
+```sh
+find ~ \( -name ViceHook.dll -o -name vise_core.dll \) -not -path '*ViceHook-backup*' 2>/dev/null
+```
+
+- A `ViceHook.dll` next to `vise_core.dll` is VISE's. The mod doesn't go there, but
+  [in your launcher's `mods` folder](#where-the-file-goes).
+- Any other `ViceHook.dll` is in the folder where the mod goes. Ignore the `bin` folder of a ViceHook release you
+  unzipped.
+
+What to know:
+
+- On Wine, use ViceHook 0.27.1 or newer. Versions 0.25.0 to 0.27.0 could crash there when the game starts.
+- A native Linux launcher that loads only `.so` mods can't run this mod.
+- Nobody has reported a run on Linux or on a Mac yet. On a Mac, ViceHook itself is still a preview.
+
+[ViceHook on Linux and Mac](https://github.com/0x000NULL/vicehook/blob/main/docs/wiki/linux-mac.md) has the details.
+
+## Your launcher can't load ViceHook
+
+The fix ends up in the save, so it has to run only once, in any launcher. **Nobody has reported moving a save between
+two launchers for this yet**, so keep the backup.
+
+1. Close the game. Copy the whole game data folder of your launcher to a safe place, with both `saves` and `storage` in
+   it.
+2. Set up a launcher that ViceHook supports, with the same game build. Copy **both** folders into its data folder.
 3. Fix the save there and save to a new slot.
 4. Copy `saves` and `storage` back.
+
+## What has been tested
+
+| What | Result |
+|---|---|
+| The fix by hand (`flow pass`), with ViceHook 0.9.1 on Windows | It worked. Team Building, Headliners and VCIA Takedown were all given afterwards |
+| Version 2.0.0 in the game, with ViceHook 0.30.0 on Windows | It worked on two broken saves: both copies went away. The first save, fixed and loaded again, doesn't have the duplicate. On the second one Team Building was already done, and Headliners started a few minutes after the fix |
+| Version 2.0.0 in the game, with VISE 0.9.7 on Windows and the mod in `mods` | It worked on the first of those two saves. The save made afterwards has the mission as completed |
+| Version 2.1.0 in the game | **Not tried yet.** The fix is the one of 2.0.0. The keys, the messages and what happens after a fix that can't be confirmed are new |
+| Version 2.1.0 outside the game | The logic is tested on a stand-in game, and the finished file with four kinds of stand-in `ViceHook.dll`. `tests/windows.bat` runs both |
+| ViceHook 0.31.0 | Not tried yet. Its code for `flow pass` is the same as in 0.30.0 |
+| Linux and Mac | No run reported yet |
+
+A report from your setup helps, also when it just works: [open an issue](../../../issues/new/choose).

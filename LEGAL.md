@@ -6,6 +6,8 @@ the game's developer or publisher. All trademarks belong to their respective own
 ## What this repository contains
 
 - Original source code (`src/`, tests and CI), written for this project and licensed GPL-3.0-or-later.
+- A stand-in for `ViceHook.dll`, for the tests. It has the function names and the answers of the real one, but none of
+  its code.
 - Original documentation.
 - Short numeric identifiers: story-flow node IDs and 32-bit hashes that were observed in the author's own save files,
   and the hashes of the few native functions the mod calls, as ViceHook and VISE publish them. They are needed to
@@ -19,7 +21,7 @@ the game's developer or publisher. All trademarks belong to their respective own
 - Links to, or instructions for obtaining, unauthorised copies of the game.
 - Anything that bypasses copy protection, licensing or online checks.
 
-The tools work only on save files the user already owns, with software the user installs separately.
+The mod works in the running game, only on saves the user already owns, with software the user installs separately.
 
 ## Contributing
 
