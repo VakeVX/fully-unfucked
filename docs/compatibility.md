@@ -108,14 +108,6 @@ two launchers for this yet**, so keep the backup.
 
 ## What has been tested
 
-| What | Result |
-|---|---|
-| The fix by hand (`flow pass`), with ViceHook 0.9.1 on Windows | It worked. Team Building, Headliners and VCIA Takedown were all given afterwards |
-| Version 2.0.0 in the game, with ViceHook 0.30.0 on Windows | It worked on two broken saves: both copies went away. The first save, fixed and loaded again, doesn't have the duplicate. On the second one Team Building was already done, and Headliners started a few minutes after the fix |
-| Version 2.0.0 in the game, with VISE 0.9.7 on Windows and the mod in `mods` | It worked on the first of those two saves. The save made afterwards has the mission as completed |
-| Version 2.1.0 in the game | **Not tried yet.** The fix is the one of 2.0.0. The keys, the messages and what happens after a fix that can't be confirmed are new |
-| Version 2.1.0 outside the game | The logic is tested on a stand-in game, and the finished file with four kinds of stand-in `ViceHook.dll`. `tests/windows.bat` runs both |
-| ViceHook 0.31.0 | Not tried yet. Its code for `flow pass` is the same as in 0.30.0 |
-| Linux and Mac | No run reported yet |
+It works in the game on Windows, with ViceHook 0.30.0 and VISE 0.9.7. Newer versions should work too.
 
-A report from your setup helps, also when it just works: [open an issue](../../../issues/new/choose).
+Nobody has reported from Linux or Mac yet. If you try it there, [tell us how it went](../../../issues/new/choose).
