@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.0.0
+
+**You can play Fully Catered now.** Earlier versions repaired the save by skipping the mission. This one takes away only
+the copy that shouldn't be there, and leaves you the real mission to play.
+
+To update, close the game and replace `FullyUnfucked.asi` with the new one. If 2.x already fixed your save, you don't
+need this version.
+
+- **No keys and no questions.** Load the save and wait for FIXED. Then save to a new slot and play the mission. On a
+  healthy save the mod shows nothing.
+- **It covers both endings of Delivery Method.** Only one of them has been tried in the game.
+- **FIXED comes only after the copy has stayed away for five seconds.** If it comes back later in the same save, the mod
+  tells you.
+- **If the fix fails, the mod asks you to close the game** and keeps it from autosaving until you do, if ViceHook can.
+- **It needs ViceHook 0.10.0 or newer.** It can't fix a save with VISE. There, use
+  [2.1.0](https://github.com/VakeVX/fully-unfucked/releases/tag/v2.1.0), which skips the mission, or
+  [load the save once with ViceHook](https://github.com/VakeVX/fully-unfucked/blob/main/docs/compatibility.md#if-you-use-vise).
+- For developers: the mod is less than half the size, and the logic is still one file, `src/unfuck.h`.
+
 ## 2.1.0
 
 Same fix, same single file, same key. This version makes it simpler to use and harder to get wrong.

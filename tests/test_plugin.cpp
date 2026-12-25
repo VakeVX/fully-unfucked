@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Tests for FullyUnfucked.asi itself: loads it beside a stand-in ViceHook.dll (fake_hook.cpp) and plays the game. Its clock
+// Tests for FullyUnfucked.asi itself: loads it beside a stand-in ViceHook.dll (fake_hook.cpp) and plays the game. Its time
 // is the stand-in's, so an hour takes a moment. tests/windows.bat builds and runs it. Each test is a process of its own.
 #include "fake_hook.h"
 
@@ -21,10 +21,7 @@ static int failed;
 static FakeHook* g;
 static FakeApi api;
 static fs::path out, asi;  // the folder with the stand-ins; the .asi under test
-static std::string self;
-static bool passes(const char* exe, const char* test);
 
-static ULONGLONG WINAPI fakeClock() { return g->now; }
 static void WINAPI fakeSleep(DWORD) { SwitchToThread(); }
 
 // Points one of the mod's imports from KERNEL32 at a function of ours
@@ -65,7 +62,6 @@ struct Mod {
         const int before = g ? g->scripts : 0;
         module = LoadLibraryW(file.c_str());
         CHECK(module != nullptr);
-        if (g) CHECK(patch(module, "GetTickCount64", reinterpret_cast<void*>(fakeClock)));
         for (int i = 0; registers && g->scripts == before && i < 5000; i++) Sleep(1);
         if (registers) CHECK(g->scripts == before + 1);
     }
@@ -78,120 +74,72 @@ static void hook(const char* kind) {
     g = api.state();
 }
 static void seconds(double s) { for (const uint64_t end = g->now + static_cast<uint64_t>(s * 1000); g->now < end;) api.tick(); }
-static void press(DWORD vk) { api.key(vk, FALSE, FALSE), api.tick(), api.key(vk, TRUE, FALSE), api.key(vk, TRUE, TRUE); }
 static bool shows(const char* s) { return strstr(g->hint, s) != nullptr; }
-static void prompt() { seconds(25); CHECK(shows("PAGE UP: fix it")); }
-static size_t count(const std::string& s, const std::string& what) {
-    size_t n = 0;
-    for (size_t at = 0; (at = s.find(what, at)) != std::string::npos; at += what.size()) n++;
-    return n;
-}
+static void broken() { g->spare = g->real = g->spareContent = g->realContent = true; }
+static bool fixed() { return !g->spare && !g->spareContent && g->real && g->realContent; }
 
 static const std::vector<std::pair<const char*, std::function<void(const char*)>>> tests = {
-    {"fix", [](const char* t) {  // the whole way, with ViceHook
-        hook("MODERN"); Mod m(t); g->broken = true; m.load(); prompt();
-        CHECK(!strcmp(g->title, "Fully Unfucked")); CHECK(g->hintSeconds == 20); CHECK(g->holds == 0); CHECK(g->passes == 0);
-        press(VK_PRIOR); CHECK(shows("Working on it")); api.askAutosave(); CHECK(g->autosaveWaits);
-        seconds(5); CHECK(g->passes == 1); CHECK(shows("FIXED"));
-        CHECK(g->listContent == 0xA28A5F4D && g->listBit == 7);
-        CHECK(g->autosaves == 1);  // the one that was asked for meanwhile is made now, with the fixed story
-        press(VK_PRIOR); CHECK(!g->hint[0]);
-        CHECK(m.says("Fully Unfucked 2.1.0, ViceHook 0.30.0 [stand-in] on ")); CHECK(m.says("this save: DUPLICATE"));
-        CHECK(m.says("the handler returned")); CHECK(m.says("> FIXED"));
+    {"fix", [](const char* t) {  // the whole way: no key, and the real mission stays
+        hook("MODERN"); Mod m(t); broken(); m.load(); seconds(8); CHECK(g->leaves == 0); seconds(4);
+        CHECK(fixed()); CHECK(g->hints == 0); api.askAutosave(); CHECK(g->autosaveWaits);  // not before it's checked
+        seconds(8); CHECK(g->autosaves == 1); CHECK(g->drops == 0); CHECK(g->leaves == 1); CHECK(g->hints == 1); CHECK(shows("FIXED")); CHECK(shows("you can play it"));
+        CHECK(!strcmp(g->title, "Fully Unfucked")); CHECK(g->hintSeconds == 20);
+        CHECK(g->listLine == 0xA28A5F4D && g->listBit == 7);
+        CHECK(m.says("Fully Unfucked 3.0.0, ViceHook 0.30.0 [stand-in] on ")); CHECK(m.says("> FIXED"));
+        seconds(600); CHECK(g->hints == 1); CHECK(g->leaves == 1);
+        api.askAutosave(); CHECK(g->autosaves == 2);  // the game autosaves again, at once
     }},
-    {"keys", [](const char* t) {  // held down and let go aren't presses; other keys are nobody's
-        hook("MODERN"); Mod m(t); g->broken = true; m.load(); prompt();
-        api.key(VK_PRIOR, TRUE, FALSE), seconds(1), api.key(VK_PRIOR, TRUE, TRUE), seconds(1), press(VK_HOME), seconds(1);
-        CHECK(g->passes == 0); CHECK(shows("PAGE UP: fix it"));
-        seconds(20); CHECK(!g->hint[0]); press(VK_PRIOR); CHECK(!g->hint[0]);
-        press(VK_NEXT); CHECK(shows("PAGE UP: fix it")); CHECK(g->passes == 0);
-        g->mission = true; seconds(6); press(VK_NEXT); CHECK(shows("A mission is running"));
-        g->mission = false, g->broken = false; seconds(6); press(VK_NEXT); CHECK(shows("Nothing to fix"));
+    {"healthy", [](const char* t) {
+        hook("MODERN"); Mod m(t); g->real = g->realContent = true; m.load(); seconds(600);
+        CHECK(g->real && g->realContent); CHECK(g->hints == 0); CHECK(g->notes == 0); CHECK(g->leaves == 0);
+        CHECK(m.says("isn't duplicated here"));
     }},
-    {"refused", [](const char* t) {  // the hook's own words are the reason
-        hook("MODERN"); Mod m(t); g->broken = true, g->answer = PassBusy; m.load(); prompt(); press(VK_PRIOR); seconds(15);
-        CHECK(shows("The fix didn't start and nothing changed. PAGE UP: close. PAGE DOWN: check again. Reason: the flow "
-                    "controller is busy (a jump is running)."));
-        CHECK(m.says("the flow controller is busy")); CHECK(g->drops == 0);
-        g->answer = PassPaused; press(VK_PRIOR); press(VK_NEXT); seconds(1); press(VK_PRIOR); seconds(1);
-        CHECK(shows("Reason: a mission is running."));
+    {"fails", [](const char* t) {  // no autosave until the game is closed
+        hook("MODERN"); Mod m(t); broken(); g->stuck = true; m.load(); seconds(60); CHECK(shows("I couldn't fix it"));
+        CHECK(shows("Until then the game doesn't autosave"));
+        for (int i = 0; i < 60; i++) api.askAutosave(), seconds(60);
+        CHECK(g->autosaves == 0); CHECK(g->hints > 25); CHECK(g->leaves == 1); CHECK(g->real && g->realContent);
     }},
-    {"unconfirmed", [](const char* t) {  // no autosave until the game closes, also through a reload of the plugins
-        hook("MODERN"); Mod m(t); g->broken = true, g->answer = PassFaulted; m.load(); prompt(); press(VK_PRIOR); seconds(12);
-        CHECK(shows("Do NOT save. Close the game")); CHECK(!shows("autosaved"));
-        const auto quiet = [] { for (int i = 0; i < 20; i++) api.askAutosave(), seconds(60); };
-        quiet(); CHECK(g->autosaves == 0); CHECK(g->hints >= 20);
-        m.unload(); CHECK(g->scripts == 0); m.load(); seconds(1); CHECK(shows("Do NOT save. Close the game"));
-        quiet(); CHECK(g->autosaves == 0); CHECK(g->passes == 1); press(VK_NEXT); CHECK(shows("Do NOT save"));
-        CHECK(passes(self.c_str(), "fix"));  // a game started from this one is another game: it starts clean
+    {"failsnohold", [](const char* t) {  // holdGameSaves answers 0xFFFFFFFF: the message doesn't promise it
+        hook("MODERN"); Mod m(t); broken(); g->stuck = g->noHold = true; m.load(); seconds(60);
+        CHECK(shows("I couldn't fix it")); CHECK(!shows("autosave")); CHECK(m.says("the game's autosave can't be held here"));
+        seconds(600); CHECK(g->hints > 4); CHECK(!shows("autosave")); CHECK(!m.says("doesn't autosave"));
     }},
-    {"holdfails", [](const char* t) {
-        hook("MODERN"); Mod m(t); g->broken = true, g->holdWorks = false, g->answer = PassFaulted; m.load(); prompt();
-        CHECK(g->holds == 0); press(VK_PRIOR); seconds(12); CHECK(g->passes == 1); CHECK(g->holds <= 2);
-        CHECK(shows("Do NOT save")); CHECK(shows("The game may have autosaved: don't load the autosave."));
-        CHECK(m.says("holdGameSaves failed"));
+    {"failsnohint", [](const char* t) {  // the four notifications take 20 seconds, and the hold lasts through them
+        hook("NOHINT"); Mod m(t); broken(); g->stuck = true; m.load();
+        for (int i = 0; i < 600; i++) { if (g->notes) api.askAutosave(); seconds(1); }
+        CHECK(strstr(g->note, "I couldn't fix it")); CHECK(g->autosaves == 0);
     }},
-    {"waitinghint", [](const char* t) {  // a hint the game shows late still gets its 20 seconds
-        hook("MODERN"); Mod m(t); g->broken = true, g->hintStatus = 3; m.load(); prompt();
-        const uint64_t came = g->now; g->hintStatus = 4; seconds(19); CHECK(shows("PAGE UP: fix it"));
-        for (int i = 0; g->hint[0] && i < 5000; i++) api.tick();
-        CHECK(g->now - came < 21000); CHECK(g->hintsClosed == 1);
+    {"vise", [](const char* t) {
+        hook("VISE"); Mod m(t); broken(); m.load(); seconds(600);
+        CHECK(g->spare && g->spareContent); CHECK(g->hints == 1); CHECK(shows("With VISE, use Fully Unfucked 2.1.0"));
     }},
-    {"vise", [](const char* t) {  // through VISE's own native, not flow pass
-        hook("VISE"); Mod m(t); g->broken = true; m.load(); prompt(); press(VK_PRIOR); seconds(5);
-        CHECK(g->passes == 1); CHECK(shows("FIXED")); CHECK(m.says("pass through VISE")); CHECK(m.says("VISE pass: completed"));
+    {"nohint", [](const char* t) {  // ViceHook 0.10.0: the short notification, four times
+        hook("NOHINT"); Mod m(t); broken(); m.load(); seconds(60);
+        CHECK(fixed()); CHECK(g->notes == 4); CHECK(!strncmp(g->note, "Fully Unfucked: FIXED", 21));
     }},
-    {"viseblocked", [](const char* t) {
-        hook("VISE"); Mod m(t); g->broken = true, g->answer = PassBusy; m.load(); prompt(); press(VK_PRIOR); seconds(15);
-        CHECK(shows("The fix didn't start and nothing changed.")); CHECK(shows("vise.log"));
-    }},
-    {"viseholdfails", [](const char* t) {  // VISE logs every failed call: it isn't asked in every frame of the pass either
-        hook("VISE"); Mod m(t); g->broken = true, g->holdWorks = false; m.load(); prompt(); press(VK_PRIOR); seconds(5);
-        CHECK(shows("FIXED")); CHECK(g->holds <= 2);
-    }},
-    {"nohint", [](const char* t) {  // ViceHook 0.10.0: the short notification, repeated
-        hook("NOHINT"); Mod m(t); g->broken = true; m.load(); for (int i = 0; !g->notes && i < 5000; i++) api.tick();
-        CHECK(!strncmp(g->note, "Fully Unfucked: Fully Catered is duplicated", 43));
-        seconds(30); CHECK(g->notes == 4); press(VK_NEXT); seconds(7); CHECK(g->notes == 6);
-        press(VK_PRIOR); seconds(3); CHECK(g->passes == 1); CHECK(strstr(g->note, "FIXED"));
-    }},
-    {"tooold", [](const char* t) {  // it can't work there, and says so in the game too, once it can be seen
-        hook("TOOOLD"); Mod m(t); g->visible = false; m.load(); seconds(30); CHECK(g->notes == 0);
-        g->visible = true; seconds(10); CHECK(g->notes >= 1); CHECK(strstr(g->note, "too old"));
-        CHECK(strstr(g->note, "0.10.0")); CHECK(strstr(g->note, "0.7.0"));
-        seconds(600); CHECK(g->notes == 4); CHECK(m.says("too old")); CHECK(g->keyHandlers == 0);
-        m.unload(); CHECK(g->scripts == 0); seconds(1);
+    {"tooold", [](const char* t) {
+        hook("TOOOLD"); Mod m(t); m.load(false);
+        for (int i = 0; m.text().empty() && i < 5000; i++) Sleep(1);
+        CHECK(m.says("too old")); CHECK(m.says("0.10.0")); CHECK(g->scripts == 0); m.unload();
     }},
     {"nohook", [](const char* t) {
         Mod m(t); m.load(false); CHECK(patch(m.module, "Sleep", reinterpret_cast<void*>(fakeSleep)));
         for (int i = 0; m.text().empty() && i < 5000; i++) Sleep(1);
         CHECK(m.says("ViceHook.dll isn't loaded"));
     }},
-    {"report", [](const char* t) {  // it's added to, with the date, and has a limit
+    {"report", [](const char* t) {  // it's added to, with the date
         hook("MODERN"); Mod m(t);
         { std::ofstream(m.report(), std::ios::binary) << "an older session\r\n"; }
-        m.load(); seconds(10); press(VK_NEXT); m.unload();
-        CHECK(m.says("an older session")); CHECK(m.says("Fully Unfucked 2.1.0"));
+        m.load(); seconds(1); m.unload();
         SYSTEMTIME d; GetLocalTime(&d);
         char day[32]; snprintf(day, sizeof day, "%04d-%02d-%02d ", d.wYear, d.wMonth, d.wDay);
-        CHECK(m.says(std::string("\n") + day));
-        {
-            std::ofstream f(m.report(), std::ios::binary);
-            for (int i = 0; i < 20000; i++) f << "old line " << i << "\r\n";
-        }
-        m.load(); seconds(1); m.unload();
-        CHECK(fs::file_size(m.report()) < 256 * 1024); CHECK(!m.says("old line 5\r")); CHECK(m.says("old line 19999\r"));
-        CHECK(m.text().compare(0, 9, "old line ") == 0); CHECK(m.says("Fully Unfucked 2.1.0"));
-        // A session that never ends has the same limit: each of these adds the hook's whole answer
-        m.load(); g->broken = true, g->answer = PassBusy; seconds(25);
-        for (int i = 0; i < 1500; i++) press(VK_PRIOR), seconds(12), press(VK_PRIOR), seconds(1), press(VK_NEXT), seconds(1);
-        m.unload(); CHECK(fs::file_size(m.report()) <= 257 * 1024); CHECK(count(m.text(), "controller is busy") > 100);
+        CHECK(m.text().compare(0, 18, "an older session\r\n") == 0); CHECK(m.says(std::string("\n") + day));
     }},
     {"twice", [](const char* t) {  // a layer and ViceHook may both load it: one copy works
-        hook("MODERN"); Mod a(t), b(t, "copy.asi"); a.load(); b.load(false); Sleep(300);
-        CHECK(g->scripts == 1); CHECK(g->keyHandlers == 1);
-        a.unload(); CHECK(g->scripts == 0); CHECK(g->keyHandlers == 0);
-        g->broken = true; a.load(); prompt();  // reloaded by the hook: the new one takes over
+        hook("MODERN"); Mod a(t), b(t, "copy.asi"); a.load(); b.load(false); Sleep(300); CHECK(g->scripts == 1);
+        a.unload(); CHECK(g->scripts == 0);
+        broken(); a.load(); seconds(20); CHECK(fixed());  // reloaded by the hook: the new one takes over
     }},
 };
 
@@ -211,7 +159,7 @@ static bool passes(const char* exe, const char* test) {
 
 int main(int argc, char** argv) {
     if (argc < 3) return printf("test_plugin ASI FOLDER [TEST]\n"), 2;
-    asi = fs::absolute(argv[1]), out = fs::absolute(argv[2]), self = argv[0];
+    asi = fs::absolute(argv[1]), out = fs::absolute(argv[2]);
     if (argc > 3) {
         for (auto& t : tests)
             if (!strcmp(t.first, argv[3])) t.second(t.first);

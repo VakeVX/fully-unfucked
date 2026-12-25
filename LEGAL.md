@@ -10,7 +10,7 @@ the game's developer or publisher. All trademarks belong to their respective own
   its code.
 - Original documentation.
 - Short numeric identifiers: story-flow node IDs and 32-bit hashes that were observed in the author's own save files,
-  and the hashes of the few native functions the mod calls, as ViceHook and VISE publish them. They are needed to
+  and the hashes of the few native functions the mod calls, as ViceHook publishes them. They are needed to
   recognise and fix the bug.
 
 ## What it does not contain, and never will

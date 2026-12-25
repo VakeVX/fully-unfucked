@@ -18,6 +18,4 @@ about: The fix worked, it didn't, or your save looks different
 
 **Windows, or Linux with which Wine or Proton:**
 
-**If you use VISE, its version:**
-
 **After the fix, how often is Fully Catered in the mission list?** not at all / once / twice

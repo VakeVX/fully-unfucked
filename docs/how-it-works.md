@@ -11,167 +11,114 @@ are 32-bit hashes, written as they appear in the save.
 The game keeps its story as a graph, the *story flow*. Each step in it is a *node*. An active node can switch on
 *content*, for example a mission with its trucks, blips and checkpoints.
 
-Fully Catered has three nodes, one for each way the story can get there:
+Fully Catered has three nodes:
 
-| Node | Content | Reached from |
+| Node | Content | When it's meant to be on |
 |---|---|---|
-| `D9573744` | `a28a5f4d` | Close Surveillance (`1FDF224F`) |
-| `BF3459D5` | `af46f8c6` | Delivery Method (`427A4991`), via `7AC3E5B2` → `A2F7B784` → `4B8F1864` |
-| `8DBD397B` | `36e707dc` | `A6268C01` → `467760FE` |
+| `D9573744` | `a28a5f4d` | After Close Surveillance (`1FDF224F`), until Delivery Method is done |
+| `BF3459D5` | `af46f8c6` | After Delivery Method (`427A4991`), with one of its two endings |
+| `8DBD397B` | `36e707dc` | After Delivery Method, with the other ending |
 
-They are meant to be alternatives. When one of them finishes, the story goes on to the node `7D3C5DB2`. That node joins
-the branches and cancels the ones that still wait (`A2F7B784`, `A6268C01`).
+So the first one is a spare. When Delivery Method ends, the node `858A0B18` cancels `F40FDE92`, the step that leads to
+the spare, and everything that hangs from it. Later the real one comes on.
 
-If you do both Close Surveillance and Delivery Method before Fully Catered, `D9573744` and `BF3459D5` are **both
-active**, and each one switches on its own content. The mission then has two sets of trucks and checkpoints. That causes
-the missing blips, the trucks inside each other and the crash at the checkpoint.
+In the broken save `F40FDE92` is cancelled, but `D9573744` is still active. `BF3459D5` is active too, and each one
+switches on its own content. The mission then has two sets of trucks and checkpoints. That causes the missing blips, the
+trucks inside each other and the crash at the checkpoint.
+
+Nobody knows for sure why the spare stays. The story runs in small steps, a few at a time. If the message that leads to
+the spare arrives while the cancel is half done, the spare can come on just after it. A small model of the story does
+end up in this state that way, but nobody has seen it happen in the game.
 
 In the save, the active nodes are in block `d9851844` (ScriptFlow, version 4099, program `5b5eeffe`), field `aabfe8db`.
-The mod reads the same list from the running game.
 
 ## The fix
 
-ViceHook has a console command, `flow pass`, that gives a mission its result as if you had finished it. The fix is one
-pass, on `D9573744`:
+The mod finishes what the game left half done. It takes away the spare and leaves the real mission alone:
 
-1. The command calls the content's own result handler with code 0. The game makes the same call at the end of a mission.
-2. The handler switches the content off, stores result 1, adds the result tokens and queues the port `0x362E5B2F`
-   (`completed`).
-3. On its next tick the story moves on to the join node, and that cancels `BF3459D5`.
+1. **The node leaves without a result.** ViceHook's console command `flow post D9573744 0` tells the story that the node
+   is done, with output 0. That's no output at all, so no other step hears of it and the story doesn't move on.
+2. **Its content is switched off**, with native `7467DC6EF5A16C74`. The game makes the same call when a mission ends.
+   Step 1 alone leaves the content on.
 
-So one pass removes both copies. In the first test, the number of active nodes went from 909 to 908: the copies went
-away, and the next steps of the story came on.
+In the game, the number of active nodes went from 909 to 908, and only `D9573744` left. The save was loaded again, the
+mission was played to its end, and the story went on.
 
-Editing the save file [doesn't do this](#what-didnt-work). A pass goes through the game's own handler, so the game also
-updates what it has switched on in memory, and then writes that into the next save itself.
+Up to 2.1.0 the mod *passed* the spare instead, with `flow pass`. That repairs the save too, but the mission counts as
+completed and you don't play it.
 
 ## What the mod does
 
-### It reads the story
+### It looks
 
-When the screen becomes visible, the mod reads the list of active nodes and looks for the three above.
+Once a second the mod asks the game if the spare's content is on together with one of the two real ones. That costs next
+to nothing. The spare alone is normal, and so is a real one alone.
 
-| Active now | What the mod does by itself |
+If both are on for ten seconds, and the screen is visible, it reads the list of active nodes. It goes on only if a real
+one is active. Without it, the spare could be the only way on for the story.
+
+### It fixes, without asking
+
+1. It takes the two steps above in the same frame. ViceHook can do the first one only in some frames, so the mod tries
+   for up to 10 seconds. During a mission ViceHook refuses, and the mod tries again about every 40 seconds.
+2. It holds back the game's autosave until everything is checked. It can't hold back a save from the pause menu.
+3. It checks once a second that the node is gone and the content is off. It says **FIXED** only after five good checks in
+   a row.
+4. It ticks the spare off in the mission list, with native `F7049FB4CE6EA969(a28a5f4d, 7)`. Its line would stay open
+   otherwise.
+
+If the screen goes dark on the way, another save may be loading. Then the mod says nothing and starts over.
+
+### If it can't
+
+ViceHook can fail, the spare can refuse to go, or it can come back in the same save, even after FIXED. Then nobody knows
+what state the story is in, so the mod tells you to close the game without saving. Until you do:
+
+- it tries nothing more;
+- it holds back the game's autosave, if ViceHook can do that, and drops the ones that wait;
+- it repeats the message every two minutes.
+
+Nobody has seen this in the game.
+
+### What it says
+
+| On the screen | When |
 |---|---|
-| None or one of the three | Nothing. The save is healthy |
-| `D9573744` and `BF3459D5`, but not `8DBD397B` | It offers the fix |
-| Any other two, or all three | It says once that the fix was never tested on this. It won't touch the save |
-| The list can't be read | Nothing. This is the main menu, a loading screen or another build |
+| **FIXED** | The spare is gone and stayed away for five seconds |
+| I couldn't fix it | See above |
+| This version needs ViceHook | You use VISE, where `flow post` doesn't exist. [What you can do](compatibility.md#if-you-use-vise) |
 
-One look can take up to 0.3 seconds in a long session, because it searches the script memory of the game. So the mod
-looks until it gets the same answer twice, and then only after the next fade or after five minutes. It believes "can't
-be read" only after four times in a row, because ViceHook or VISE can fail for a moment.
-
-### It asks
-
-The offer comes when the story *changes* to the known duplicate. It comes once, after the screen has been visible for 15
-seconds, and not during a mission.
-
-A fade alone doesn't bring it back. The screen fades when a save loads, but also when you die, and neither ViceHook nor
-VISE says which it was. So if you load the same broken save again, you may have to press Page Down.
-
-### It fixes
-
-1. If the game is autosaving, the mod waits until that's done, for up to 30 seconds. Then it holds back the next
-   autosaves while it works. It can't hold back a save from the pause menu.
-2. It reads the story again, and goes on only if it still finds the known duplicate.
-3. It runs `flow pass D9573744`. ViceHook refuses that during a mission, and can do it only in some frames. The mod
-   tries for up to 10 seconds, and stops if the screen fades out.
-4. It reads the story until none of the three nodes is active, for up to 10 seconds. This decides if the fix worked, not
-   what the command prints: ViceHook marks even a good pass as an error, because of the list entry in step 5.
-5. It ticks the mission off in the mission list, with native `F7049FB4CE6EA969(a28a5f4d, 7)`. ViceHook makes the same
-   call itself, but only for missions whose name hash it knows. Bit 7 is 128, and 256 + 128 = 384, the value of a
-   finished entry. The entry of the other copy, `af46f8c6`, stays at 256, so one line can stay in the list.
-
-A fade in step 4, a list that can't be read or a jump of more than 100 active nodes can mean that another save is
-loading. The mod then waits until the screen is visible and the story gives the same answer twice, for up to two
-minutes. After that it leaves the mission list alone, because it can't tell which save this is.
-
-### It says how it ended
-
-| What the mod found | What it says |
-|---|---|
-| No copy is active any more | **FIXED** |
-| The same, but the screen faded, the story jumped, or ViceHook had refused | This save doesn't have the duplicate now |
-| The pass never started or was refused, and nothing shows a change | The fix didn't start and nothing changed |
-| Anything else | The fix ran but I couldn't confirm it. Do NOT save |
-
-Nobody has seen the last one in the game. After it, the mod can't know what state the story is in, so it stays on the
-safe side until the game is closed. In every frame it holds the game's autosaves and drops the ones that wait. It
-repeats the warning every minute, and it can't start another fix. Reloading the plugins doesn't end this.
-
-### With VISE
-
-VISE brings its own `ViceHook.dll`, and that one has no `flow pass`. There the mod calls VISE's native `_FLOW_PASS_NODE`
-(`5649534553544F09`) and waits for its status. It makes the same checks and calls the same result handler.
+On a healthy save it shows nothing.
 
 ### How it loads
 
 Some launchers load the mod before ViceHook, and some load it twice. So the mod waits up to 3 minutes for
-`ViceHook.dll`, looks up the functions it needs by name, and only one copy of it goes on. It doesn't matter which folder
-that `ViceHook.dll` is in. That's why the mod runs from the launcher's `mods` folder with VISE too.
-
-## The keys
-
-| On the screen | Page Up | Page Down |
-|---|---|---|
-| The offer to fix | Starts the fix | Checks again |
-| Another message | Closes it | Checks, and shows the result instead |
-| Nothing | Nothing | Checks, and shows the offer or the result |
-| "Working on it" | Nothing | Nothing |
-| "Do NOT save" | Closes it until the next minute | Shows it again |
-
-- Page Up doesn't count in the first half second of a message, because that press was meant for something else.
-- Page Down doesn't count for 5 seconds after each use. When the game starts, it doesn't count until the first check has
-  a result, or until 60 seconds have passed.
-- The mod reads only the keyboard.
+`ViceHook.dll`, looks up the functions it needs by name, and only one copy of it goes on.
 
 ## The report
 
-`FullyUnfucked-report.txt`, next to the mod, says what the mod found, did and showed. The newest lines are at the end,
-and an empty line separates the sessions. If the file grows over 256 KB, its older half is removed.
-
-This is a fix in the mod's tests, where a stand-in plays the part of ViceHook and the game:
+`FullyUnfucked-report.txt`, next to the mod, says what the mod found and showed. The newest lines are at the end. This is
+a fix in the mod's tests, where a stand-in plays the part of ViceHook and the game:
 
 ```text
-2026-12-24 01:38:57  Fully Unfucked 2.1.0, ViceHook 0.30.0 [stand-in] on Windows. PAGE UP: answer the message, PAGE DOWN: check the save
-2026-12-24 01:38:57  this save: DUPLICATE
-2026-12-24 01:38:57  > Fully Catered is duplicated in this save. PAGE UP: fix it. Otherwise this goes away by itself.
-2026-12-24 01:38:57  > Working on it. This can take up to a minute. Don't save, load or start a mission.
-2026-12-24 01:38:57  flow pass:
-runner 00000001  state 00000002  active nodes 902
-calling the result handler 0x14823C with code 0 (port 362E5B2F)
-the handler returned. By its code it switched the content off
-not sent: Discovery bit and stats-bus messages (the content name hash is unknown)
-2026-12-24 01:38:57  mission list bit sent
-2026-12-24 01:38:57  > FIXED. Now save to a NEW slot from the pause menu. PAGE UP: close.
+2026-12-25 16:03:41  Fully Unfucked 3.0.0, ViceHook 0.30.0 [stand-in] on Windows
+2026-12-25 16:03:41  > FIXED. There is one Fully Catered now, and you can play it. Save to a NEW slot from the pause menu.
+2026-12-25 16:03:41  Fully Catered isn't duplicated here
 ```
 
-- The first line has the versions of the mod and of ViceHook, and the game's build in brackets. With VISE it also says
-  `pass through VISE`, and on Linux `Wine/Proton`.
-- A line with `>` is a message that was on the screen.
-- After `flow pass:` comes ViceHook's whole answer. The `not sent` line is normal: the mod sends that bit itself, on the
-  next line.
+A line with `>` is a message that was on the screen. The last line comes when the mod has looked at the save again.
 
-## What the save shows afterwards
+## What the story shows afterwards
 
-This is what the game wrote right after two of the fixes:
+| Node | Broken save | After the fix | After playing the mission |
+|---|---|---|---|
+| `D9573744` | Active | Gone | Gone |
+| `BF3459D5` | Active | Active | Gone |
+| `7D3C5DB2`, where the three meet | - | - | Finished |
+| `CAAA3E9F`, the next step | - | - | Active |
 
-| In the save | By hand, with ViceHook 0.9.1 | Version 2.0.0, with VISE |
-|---|---|---|
-| `D9573744`, `BF3459D5` | Not active | Not active |
-| `7D3C5DB2`, `A2F7B784`, `A6268C01` | Finished | Finished |
-| `CAAA3E9F` | Newly active | Newly active |
-| `14C75192` | Newly active | Not active, so it's not a sign to rely on |
-| Completion record of `a28a5f4d` | Written by the game | Written by the game |
-| `a28a5f4d` in the mission list | 256, still open | 384, finished |
-| `af46f8c6` in the mission list | Still there | Still there, at 256 |
-
-After the fix by hand, token `5bc6d720` was set as well. The offline tool of
-[1.0.0](../../../tree/v1.0.0#3-tidy-the-mission-list-optional) can finish the entries that stay in the list.
-
-Team Building (`23DCA5C3`) is on offer after the fix, but it already was in the broken save, so that's no sign either.
-Headliners waits for Team Building, and VCIA Takedown waits for both.
+Team Building (`23DCA5C3`) is on offer all along, so that's no sign. Headliners waits for Team Building, and VCIA
+Takedown waits for both.
 
 ## What didn't work
 
@@ -201,25 +148,28 @@ first. Then load the broken save and stay in free roam, away from the trucks.
    flow guid BF3459D5
    ```
 
-   The first answer must have `result 0  listening 1` near its end. If either one ends in `is not active`, stop: this
-   isn't the duplicate described here.
+   Both answers must have `listening 1` near their end. If the second one ends in `is not active`, try `8DBD397B` in its
+   place. If you don't find the first one and one of the other two, stop: this isn't the duplicate described here.
 
-2. Pass the first one:
+2. Take the spare out of the story, then switch its content off:
 
    ```text
-   flow pass D9573744
+   flow post D9573744 0
+   call 0x7467DC6EF5A16C74 0x11D90A8AE6DD51CC 0x8420C201A14B75AB 0
    ```
 
-   If it says `try again`, type it again. The line `not sent: Discovery bit ...` is expected.
+   If the first line says `try again`, type it again before the second one.
 
-3. Wait a few seconds and type the two lines of step 1 again. Now both must end in `is not active`. If they don't, don't
-   save: close the game, start it again and load your save.
-4. Save to a **new slot**.
+3. Check the result:
 
-Don't use the story page of ViceHook's menu for this. It lists missions by name only, so you can't tell the two copies
-apart.
+   ```text
+   flow guid D9573744
+   call 0x4EF42D5028285F5F 0x11D90A8AE6DD51CC 0x8420C201A14B75AB
+   ```
 
-**With VISE** there's no `flow` command, but VISE Menu has the same pass. Nobody has reported trying it on this bug.
-Open **World & Time > Mission Replay / Stage Launcher > Active Story Nodes** and pick the Fully Catered with
-`0xD9573744` in its description. Press **Skip / Pass Active Node** twice within 3 seconds. Then use **Refresh Active
-Story Nodes**: both copies must be gone from the list before you save.
+   The first answer must end in `is not active`, and the second must show `= 0`. If they don't, don't save: close the
+   game, start it again and load your save.
+4. Save to a **new slot**, and play the mission. Don't use the autosave: the game may have made it between the two lines
+   of step 2.
+
+The rules of the story flow come from research by Ethan Aldrich, the author of ViceHook.
